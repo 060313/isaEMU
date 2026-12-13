@@ -1,0 +1,9 @@
+// 运行期数据：SQLite 库、源文件、轨迹、发布产物——都属本机生成，不入库
+data/*
+!data/.gitkeep
+node_modules/
+npm-debug.log*
+*.log
+.DS_Store
+Thumbs.db
+desktop.ini

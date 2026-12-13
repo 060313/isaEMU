@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>isaEMU · ISA 模拟系统</title>
+<link rel="stylesheet" href="./css/app.css">
+<script>
+  // 主题在首帧前定好，避免闪白
+  try {
+    // ?theme=light 可直接以浅色主题打开，便于截图与演示
+    var q = new URLSearchParams(location.search).get('theme');
+    var t = q || localStorage.getItem('isaemu.theme');
+    if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+  } catch (e) { /* 隐私模式忽略 */ }
+</script>
+</head>
+<body>
+<div class="shell">
+  <!-- 标题栏：菜单 + 命令中心 + 布局按钮 -->
+  <header class="titlebar">
+    <div class="tb-left">
+      <span class="logo" title="isaEMU v0.1.0">IE</span>
+      <nav class="menus" id="menus"></nav>
+    </div>
+    <div class="tb-center">
+      <button class="cmd-center" data-act="ui:palette" title="命令中心（Ctrl+Shift+P）">
+        <svg viewBox="0 0 16 16" class="i" aria-hidden="true"><circle cx="7" cy="7" r="4.2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M10.2 10.2 14 14" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+        <span class="cc-text">isaEMU 命令中心</span>
+        <span class="kbd">Ctrl+Shift+P</span>
+      </button>
+    </div>
+    <div class="tb-right">
+      <span class="tb-chip" id="tb-model">内核未连接</span>
+      <button class="icon-btn" data-act="ui:theme" title="主题：Dark+ / Light+"><span id="theme-icon"></span></button>
+      <button class="icon-btn" data-act="ui:sidebar" title="切换侧栏（Ctrl+B）">
+        <svg viewBox="0 0 16 16" class="i" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M6 2.5v11" stroke="currentColor" stroke-width="1.2"/></svg>
+      </button>
+      <button class="icon-btn" data-act="ui:panel" title="切换输出面板（Ctrl+J）">
+        <svg viewBox="0 0 16 16" class="i" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M1.5 9.5h13" stroke="currentColor" stroke-width="1.2"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="main" id="main">
+    <nav class="activitybar" id="activity"></nav>
+    <aside class="sidebar" id="sidebar">
+      <div class="side-head">资源管理器<span class="side-head-act">
+        <button class="icon-mini" data-act="side:files" title="刷新文件列表">
+          <svg viewBox="0 0 16 16" class="i" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.6-3.7" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/><path d="M13 2.4V5h-2.6" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+        </button>
+      </span></div>
+      <div class="side-scroll" id="side-body"></div>
+    </aside>
+
+    <section class="editor-group">
+      <div class="tabbar" id="tabs"></div>
+      <div class="breadcrumb" id="crumbs"></div>
+      <div class="content" id="content"></div>
+      <div class="panelview" id="panelview" hidden>
+        <div class="pv-head">
+          <span class="pv-tab on">输出</span>
+          <span class="pv-tab">问题</span>
+          <span class="pv-tab">内核日志</span>
+          <span class="spacer"></span>
+          <button class="icon-mini" data-act="ui:panel" title="收起面板">
+            <svg viewBox="0 0 16 16" class="i" aria-hidden="true"><path d="M3.5 6.5 8 11l4.5-4.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+        <div class="pv-body" id="pv-body"></div>
+      </div>
+    </section>
+  </div>
+
+  <footer class="statusbar" id="status"></footer>
+</div>
+
+<div class="palette" id="palette" hidden>
+  <div class="palette-box">
+    <div class="palette-input"><input id="palette-input" type="text" spellcheck="false" placeholder="输入页面或命令名称"></div>
+    <div class="palette-list" id="palette-list"></div>
+    <div class="palette-foot">↑↓ 选择 · Enter 执行 · Esc 关闭</div>
+  </div>
+</div>
+
+<div class="toasts" id="toasts"></div>
+
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>

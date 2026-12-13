@@ -1,0 +1,14 @@
+{
+  "name": "isaemu",
+  "version": "0.1.0",
+  "private": true,
+  "description": "ISA 模拟系统（isaEMU）——按《软件设计规格说明书》《详细设计说明书》《用户界面设计说明书》实现的可运行版本",
+  "main": "controller/server.js",
+  "scripts": {
+    "start": "node controller/server.js",
+    "model": "node model/server.js",
+    "test": "node tests/selftest.js"
+  },
+  "engines": { "node": ">=22.5" },
+  "license": "UNLICENSED"
+}
