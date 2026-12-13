@@ -9,6 +9,21 @@
     "model": "node model/server.js",
     "test": "node tests/selftest.js"
   },
-  "engines": { "node": ">=22.5" },
-  "license": "UNLICENSED"
+  "engines": {
+    "node": ">=22.5"
+  },
+  "license": "UNLICENSED",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/060313/isaEMU.git"
+  },
+  "keywords": [
+    "risc-v",
+    "isa",
+    "emulator",
+    "assembler",
+    "trace-compare",
+    "nodejs"
+  ],
+  "author": "060313"
 }
