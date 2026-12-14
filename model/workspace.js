@@ -48,6 +48,21 @@ class Workspace {
     } catch (e) {
       this.lastError = e.message;
     }
+    // 库与磁盘对齐：手工清理过 data/files 后，image 表会留下指向不存在文件的孤儿行
+    this.orphanImages = 0;
+    try { this.orphanImages = this.pruneOrphanImages(); } catch (e) { /* 清理失败不影响启动 */ }
+  }
+
+  pruneOrphanImages() {
+    if (!this.available) return 0;
+    const rows = this.db.prepare('SELECT id, path FROM image').all();
+    let n = 0;
+    for (const r of rows) {
+      if (r.path && fs.existsSync(r.path)) continue;
+      this.db.prepare('DELETE FROM image WHERE id=?').run(r.id);
+      n++;
+    }
+    return n;
   }
 
   bootstrap() {
@@ -329,7 +344,7 @@ class Workspace {
     const rows = this.db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").all();
     const counts = {};
     for (const r of rows) counts[r.name] = this.db.prepare(`SELECT COUNT(*) c FROM ${r.name}`).get().c;
-    return { available: true, path: this.dbPath, tables: rows.length, counts };
+    return { available: true, path: this.dbPath, tables: rows.length, counts, orphanImages: this.orphanImages || 0 };
   }
 }
 

@@ -138,7 +138,8 @@ class ISASpecManager {
     if (!list) throw new EmuError('SPEC_MISSING', { component: 'ISASpecManager', field: 'specId' });
     if (list.locked) throw new EmuError('SPEC_LOCKED', { component: 'ISASpecManager', field: 'specId' });
     const insn = {
-      id: i.id || (list.instructions.length + 1),
+      // id 用「现有最大号 + 1」而不是长度 + 1：删过中间条目后，长度会退，按长度算会撞上在用 id 并把它覆盖掉
+      id: i.id || (list.instructions.reduce((m, x) => Math.max(m, Number(x.id) || 0), 0) + 1),
       name: String(i.name || '').trim(),
       fmt: i.fmt || 'R',
       mask: Number(i.mask) >>> 0,
@@ -150,10 +151,13 @@ class ISASpecManager {
     const diags = [];
     if (!insn.name) diags.push({ kind: 'rule', code: 3102, message: '指令缺少助记符' });
     if (!Number.isFinite(insn.mask)) diags.push({ kind: 'rule', code: 3102, message: 'mask 不是合法的 32 位值' });
+    // 同名不同条：写入时就拦下，不要等提交校验才报「助记符重复」
+    const dup = list.instructions.find((x) => x.name === insn.name && x.id !== insn.id);
+    if (dup) diags.push({ kind: 'rule', code: 3102, message: `助记符重复：${insn.name}（已有 #${dup.id}）`, insn: insn.name });
     this.currentList = list.instructions;
     const conflicts = diags.length ? diags : this.checkEncoding(insn);
     if (conflicts.length) {
-      return { ok: false, code: 3101, diagnostics: conflicts, instruction: insn, written: false };
+      return { ok: false, code: conflicts[0].code || 3101, diagnostics: conflicts, instruction: insn, written: false };
     }
     if (list.instructions.length >= MAX_INSN) throw new EmuError('SPEC_MISSING', { component: 'ISASpecManager', field: 'count' });
     const exist = list.instructions.findIndex((x) => x.id === insn.id && insn.id);

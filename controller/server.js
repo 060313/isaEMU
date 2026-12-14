@@ -12,7 +12,6 @@ const { EmuError, TEXT } = require('../core/errors');
 
 const ROOT = path.join(__dirname, '..');
 const VIEW = path.join(ROOT, 'view');
-const PIPE = process.platform === 'win32' ? '\\\\.\\pipe\\isaemu-facade' : path.join(require('os').tmpdir(), 'isaemu-facade.sock');
 // 配置缺失不阻塞启动，按默认值运行并在日志中告警
 let CFG = { port: 8787, host: '127.0.0.1', dataDir: 'data', memSize: 1 << 20 };
 try { Object.assign(CFG, JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'config', 'default.json'), 'utf8'))); }
@@ -20,6 +19,11 @@ catch (e) { process.stderr.write('[warn] config/default.json 缺失或不可解�
 const PORT = Number(process.env.PORT || CFG.port || 8787);
 const HOST = process.env.HOST || CFG.host || '127.0.0.1';
 const DATA_DIR = path.isAbsolute(CFG.dataDir || 'data') ? CFG.dataDir : path.join(__dirname, '..', CFG.dataDir || 'data');
+// 管道名带上数据目录指纹：同机开第二个实例时不会再悄悄连上第一个实例的模型（数据目录也就不会串）
+const PIPE_TAG = crypto.createHash('sha1').update(path.resolve(DATA_DIR)).digest('hex').slice(0, 8);
+const PIPE = process.platform === 'win32'
+  ? `\\\\.\\pipe\\isaemu-facade-${PIPE_TAG}`
+  : path.join(require('os').tmpdir(), `isaemu-facade-${PIPE_TAG}.sock`);
 
 // ---------------- T1 模型客户端 ----------------
 class ModelClient {

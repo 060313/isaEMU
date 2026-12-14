@@ -8,11 +8,13 @@ const { EmuFacade } = require('./facade');
 const { encode, FrameDecoder, TYPE } = require('../core/frame');
 const { EmuError } = require('../core/errors');
 
-const PIPE = process.platform === 'win32'
-  ? '\\\\.\\pipe\\isaemu-facade'
-  : path.join(os.tmpdir(), 'isaemu-facade.sock');
-
 const dataDir = process.argv[2] || path.join(__dirname, '..', 'data');
+// 管道名与控制器一致：按数据目录指纹区分，避免同机两套实例共用一条管道而串数据
+const crypto = require('crypto');
+const PIPE_TAG = crypto.createHash('sha1').update(path.resolve(dataDir)).digest('hex').slice(0, 8);
+const PIPE = process.platform === 'win32'
+  ? `\\\\.\\pipe\\isaemu-facade-${PIPE_TAG}`
+  : path.join(os.tmpdir(), `isaemu-facade-${PIPE_TAG}.sock`);
 
 const clients = new Set();
 function broadcast(evt) {

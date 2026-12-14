@@ -330,6 +330,28 @@ test('门面：未知命令返回 2001，参数缺失返回 2005', () => {
 });
 
 // 回归：发布流水线曾把 translate 的返回当成 {cs} 取 length，导致作业永远 FAILED
+test('规范：同名重复写入立即被拦下，删条目后新增不覆盖在用条目', () => {
+  const facade = new EmuFacade({ dataDir: path.join(TMP, 'spec-dup'), memSize: 1 << 16, emit: () => {} });
+  facade.request('spec.openDraft', {});
+  const dup = facade.request('spec.addInsn', { name: 'addi', fmt: 'I', mask: 0x707f, value: 0x13 });
+  assert.equal(dup.ok, false, '同名指令应写入失败');
+  assert.equal(dup.code, 3102);
+  assert.equal(dup.written, false);
+  assert.equal(facade.request('spec.openDraft', {}).instructions.filter((x) => x.name === 'addi').length, 1, '草稿里不能出现两条 addi');
+
+  const draft = facade.request('spec.openDraft', {});
+  const victim = draft.instructions.find((x) => x.name === 'lui');
+  facade.request('spec.delInsn', { id: victim.id });
+  // 取长度快照：openDraft 返回的是草稿里同一个数组，新增后引用内容会一起变
+  const before = facade.request('spec.openDraft', {}).instructions.length;
+  const added = facade.request('spec.addInsn', { name: 'audit0', fmt: 'R', mask: 0x7f, value: 0x0b });
+  assert.ok(added.ok, '新增应成功：' + JSON.stringify(added.diagnostics));
+  const after = facade.request('spec.openDraft', {}).instructions;
+  assert.equal(after.length, before + 1, '新增后条数应 +1');
+  assert.equal(new Set(after.map((x) => x.id)).size, after.length, 'id 不应重复');
+  assert.ok(after.some((x) => x.name === 'addi'), '在用条目不能被新增覆盖');
+});
+
 test('发布：translate 返回源码文本，流水线四阶段走完且作业成功', async () => {
   const facade = new EmuFacade({ dataDir: path.join(TMP, 'pub'), memSize: 1 << 16, emit: () => {} });
   facade.request('spec.openDraft', {});
@@ -419,7 +441,10 @@ test('门面：删轨迹/删版本可从库与内存一并清除', () => {
 
 test('模型进程：命名管道可连（若控制器已启动）', async () => {
   const net = require('net');
-  const PIPE = process.platform === 'win32' ? '\\\\.\\pipe\\isaemu-facade' : path.join(os.tmpdir(), 'isaemu-facade.sock');
+  const crypto = require('crypto');
+  // 与控制器同规则：管道名带数据目录指纹
+  const tag = crypto.createHash('sha1').update(path.resolve(path.join(BASE, 'data'))).digest('hex').slice(0, 8);
+  const PIPE = process.platform === 'win32' ? `\\\\.\\pipe\\isaemu-facade-${tag}` : path.join(os.tmpdir(), `isaemu-facade-${tag}.sock`);
   await new Promise((resolve) => {
     const s = net.connect(PIPE);
     s.on('connect', () => { s.destroy(); resolve(); });

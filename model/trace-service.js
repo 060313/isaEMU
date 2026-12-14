@@ -227,6 +227,10 @@ class TraceService {
 
   // 首错定位：建立在比对产生的分歧记录上，读前后若干条上下文
   firstDiff(diffId, span) {
+    // 没给 diffId 是调用方漏参（2005），与「给了一个过期的 diffId」（3408）要分开报
+    if (diffId === undefined || diffId === null || diffId === '') {
+      throw new EmuError('BAD_PARAM', { component: 'TraceService', field: 'diffId' });
+    }
     const d = this.diffs.get(diffId);
     if (!d || !d.first) throw new EmuError(d ? 'TRACE_EMPTY' : 'DIFF_STALE', { component: 'TraceService', field: 'diffId', diffId });
     const n = span || 3;
